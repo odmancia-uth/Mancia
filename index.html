@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#1b2a41">
+<title>Entrega académica</title>
+<style>
+  /* Paleta: tinta (#1b2a41), papel (#eef1f4), verde azulado (#0f766e), ámbar para "en proceso" */
+  :root{
+    --bg:#eef1f4; --card:#ffffff; --ink:#1b2a41; --mut:#5a6577; --line:#dde2e9;
+    --ac:#0f766e; --acx:#0b5d57; --ok:#0f6b4a; --okbg:#e3f4ec; --wa:#7a5200; --wabg:#fff3d6;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#0e1522; --card:#162033; --ink:#eaf0f8; --mut:#98a6bb; --line:#26334a;
+           --ac:#2fb5a8; --acx:#52cbbf; --ok:#6fd9a8; --okbg:#10352a; --wa:#f1c46a; --wabg:#3a2c0f; }
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:20px;
+       background:var(--bg);color:var(--ink);
+       font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+  #app{width:100%;max-width:440px}
+
+  /* Indicador de carga mínimo */
+  .center{text-align:center;color:var(--mut)}
+  .spin{width:30px;height:30px;margin:0 auto 12px;border:3px solid var(--line);border-top-color:var(--ac);
+        border-radius:50%;animation:giro .8s linear infinite}
+  @keyframes giro{to{transform:rotate(360deg)}}
+
+  /* Tarjeta puente */
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:32px 28px 28px;text-align:center}
+  .avatar{width:116px;height:116px;border-radius:50%;margin:0 auto 18px;display:block;object-fit:cover;
+          border:3px solid var(--card);outline:2px solid var(--ac);background:var(--line)}
+  .avatar.ini{display:grid;place-items:center;font:600 38px/1 Georgia,"Times New Roman",serif;color:var(--card);background:var(--ink)}
+  h1{margin:0;font:600 1.5rem/1.25 Georgia,"Times New Roman",serif;letter-spacing:.2px}
+  .carrera{margin:6px 0 0;color:var(--ink);font-weight:500}
+  .uni{margin:2px 0 0;color:var(--mut);font-size:.93rem}
+  .sep{border:0;border-top:1px solid var(--line);margin:24px 0}
+  .asig{margin:0;color:var(--mut);font-size:.93rem}
+  .titulo{margin:4px 0 16px;font-size:1.15rem;font-weight:650}
+  .badge{display:inline-block;padding:3px 12px;border-radius:999px;font-size:.85rem;font-weight:600}
+  .badge.ok{background:var(--okbg);color:var(--ok)}
+  .badge.wait{background:var(--wabg);color:var(--wa)}
+  .msg{margin:12px 0 20px;color:var(--mut);font-size:.95rem}
+  .aviso{margin:14px 0 4px;padding:14px 16px;border-radius:12px;background:var(--wabg);color:var(--wa);font-size:.95rem;text-align:left}
+  .aviso strong{display:block;margin-bottom:2px}
+  .btn{display:block;width:100%;padding:14px 18px;border-radius:12px;border:0;background:var(--ac);color:#fff;
+       font:600 1rem/1.2 inherit;text-decoration:none;cursor:pointer;transition:background .15s}
+  .btn:hover{background:var(--acx)}
+  .btn:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+  .btn[aria-disabled="true"]{background:var(--line);color:var(--mut);cursor:not-allowed;pointer-events:none}
+  .pie{margin:18px 0 0;color:var(--mut);font-size:.82rem}
+  .alt h2{margin:0 0 8px;font:600 1.3rem/1.3 Georgia,serif}
+  .alt p{margin:0 0 18px;color:var(--mut)}
+  @media (prefers-reduced-motion: reduce){.spin{animation-duration:2.4s}}
+</style>
+</head>
+<body>
+<main id="app" aria-live="polite">
+  <!-- Se muestra mientras se consulta el enlace (también en modo directo) -->
+  <div class="center"><div class="spin"></div><p>Cargando…</p></div>
+</main>
+
+<script src="config.js"></script>
+<script>
+(function () {
+  'use strict';
+  var app = document.getElementById('app');
+  var id = (new URLSearchParams(location.search).get('id') || '').trim().toLowerCase();
+
+  /* ---- Helpers (todo se inserta con textContent: sin riesgo de inyección HTML) ---- */
+  function h(tag, cls, txt) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (txt != null) e.textContent = txt;
+    return e;
+  }
+  function pintar() { app.replaceChildren.apply(app, arguments); }
+  function urlValida(u) {
+    try { var x = new URL(u); return x.protocol === 'https:' || x.protocol === 'http:'; }
+    catch (e) { return false; }
+  }
+  function cargando(texto) {
+    var w = h('div', 'center');
+    w.append(h('div', 'spin'), h('p', null, texto));
+    pintar(w);
+  }
+  function pantalla(titulo, texto, conReintento) {
+    var c = h('div', 'card alt');
+    c.append(h('h2', null, titulo), h('p', null, texto));
+    if (conReintento) {
+      var b = h('button', 'btn', 'Reintentar');
+      b.onclick = init;
+      c.append(b);
+    }
+    pintar(c);
+  }
+  function noEncontrado() {
+    document.title = 'Enlace no encontrado';
+    pantalla('Enlace no encontrado', 'Este enlace no existe o fue retirado. Revisa que esté completo o consulta con quien te lo compartió.');
+  }
+  function errorRed() {
+    pantalla('No se pudo cargar', 'Hubo un problema de conexión al consultar la entrega. Revisa tu internet e inténtalo de nuevo.', true);
+  }
+
+  /* ---- Vista puente (tipo Link in Bio) ---- */
+  function puente(perfil, en, listo) {
+    document.title = (en.titulo || 'Entrega') + ' — ' + perfil.nombre;
+    var c = h('div', 'card');
+
+    // Foto de perfil, con iniciales como respaldo si no hay foto o falla la carga
+    function iniciales() {
+      var partes = perfil.nombre.split(/\s+/).filter(Boolean);
+      var t = (partes[0] || '?')[0] + (partes.length > 1 ? partes[partes.length - 1][0] : '');
+      return h('div', 'avatar ini', t.toUpperCase());
+    }
+    if (perfil.foto && urlValida(perfil.foto)) {
+      var img = h('img', 'avatar');
+      img.alt = 'Foto de ' + perfil.nombre;
+      img.referrerPolicy = 'no-referrer';
+      img.onerror = function () { img.replaceWith(iniciales()); };
+      img.src = perfil.foto;
+      c.append(img);
+    } else {
+      c.append(iniciales());
+    }
+
+    c.append(h('h1', null, perfil.nombre));
+    if (perfil.carrera) c.append(h('p', 'carrera', perfil.carrera));
+    if (perfil.universidad) c.append(h('p', 'uni', perfil.universidad));
+    c.append(h('hr', 'sep'));
+    if (en.asignatura) c.append(h('p', 'asig', en.asignatura));
+    c.append(h('p', 'titulo', en.titulo || 'Entrega'));
+
+    if (listo) {
+      c.append(h('span', 'badge ok', 'Disponible'));
+      c.append(h('p', 'msg', en.mensaje || 'El material está listo para revisar.'));
+      var a = h('a', 'btn', 'Abrir material');
+      a.href = en.destino;
+      if (en.abrir === 'misma') { a.target = '_self'; }
+      else { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
+      c.append(a);
+    } else {
+      c.append(h('span', 'badge wait', 'En proceso de subida'));
+      var av = h('div', 'aviso');
+      av.append(h('strong', null, 'Material pendiente'),
+        document.createTextNode(en.mensaje || 'El material aún se está cargando. Vuelve a abrir este mismo enlace en unos minutos.'));
+      c.append(av);
+      var b = h('a', 'btn', 'Aún no disponible');
+      b.setAttribute('aria-disabled', 'true');
+      b.style.marginTop = '16px';
+      c.append(b);
+    }
+    if (perfil.pie) c.append(h('p', 'pie', perfil.pie));
+    pintar(c);
+  }
+
+  /* ---- Flujo principal ---- */
+  async function init() {
+    if (!id) return noEncontrado();
+    cargando('Cargando…');
+    var data;
+    try {
+      var ctl = new AbortController();
+      var t = setTimeout(function () { ctl.abort(); }, 15000);
+      var r = await fetch(CONFIG.API_URL + '?id=' + encodeURIComponent(id), { signal: ctl.signal });
+      clearTimeout(t);
+      data = await r.json();
+    } catch (e) { return errorRed(); }
+    if (!data || !data.ok) return errorRed();
+
+    var en = data.enlace;
+    if (!en) return noEncontrado();
+
+    // "Listo" = marcado como disponible Y con una URL válida.
+    var listo = en.estado === 'disponible' && urlValida(en.destino);
+
+    if (en.modo === 'directo' && listo) {
+      cargando('Redirigiendo…');
+      window.location.replace(en.destino);
+      return;
+    }
+    // Modo puente, o modo directo sin destino válido / aún pendiente → respaldo seguro: puente.
+    puente(data.perfil, en, listo);
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
