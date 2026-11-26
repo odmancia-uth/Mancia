@@ -3,5 +3,5 @@
  * Pega aquí la URL de la "Aplicación web" de Apps Script (termina en /exec).
  */
 const CONFIG = {
-  API_URL: "PEGA_AQUI_LA_URL_DE_APPS_SCRIPT_QUE_TERMINA_EN_/exec"
+  API_URL: "https://script.google.com/macros/s/AKfycbzr5f18sCw_xVqIrSKGIgzU6Q_CCYD8PRrlK0q-S8L3HQOAF_YN_oD-9hvBZfUX4en6Jg/exec"
 };
