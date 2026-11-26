@@ -114,6 +114,13 @@
           <input id="f_mensaje" placeholder="Se sube hoy a las 8:00 p. m." maxlength="300">
         </div>
       </div>
+      <div class="row">
+        <div>
+          <label for="f_fecha">Fecha de entrega (opcional)</label>
+          <input id="f_fecha" type="date">
+          <p class="hint">Se muestra destacada en la página puente.</p>
+        </div>
+      </div>
       <div class="acts">
         <button class="pri" id="btnGuardar">Guardar enlace</button>
         <button id="btnNuevo">Limpiar formulario</button>
@@ -254,7 +261,7 @@
   }
 
   /* ---- Formulario de enlace ---- */
-  var CAMPOS = ['id', 'titulo', 'asignatura', 'destino', 'modo', 'estado', 'mensaje', 'abrir'];
+  var CAMPOS = ['id', 'titulo', 'asignatura', 'destino', 'modo', 'estado', 'mensaje', 'abrir', 'fecha'];
   function limpiarForm() {
     editando = null;
     CAMPOS.forEach(function (c) { $('f_' + c).value = ''; });
